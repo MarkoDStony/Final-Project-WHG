@@ -1,10 +1,21 @@
 import { balls, moveBalls } from './ballMovement.js';
 
+const bgm = new Audio('assets/MUS205BGM.mp3');
+bgm.loop = true; // starts over when it finishes
+bgm.play();      // starts playing when the page loads
+
 let debugOn = false;
 let level;
 let player;
 let squareSize = 50;
+const FADE_TIME = 500;
+const RESPAWN_DELAY = 800;
+const NEXT_LEVEL_DELAY = 1000; // ms pause after finishing a level
 
+let levelComplete = false; // the flag: true once the goal is reached
+let completeTime = 0;
+let gameWon = false;
+const startPositions = [[160, 260], [160, 260]]; // one [x, y] per level
 
 
 class Player {
@@ -12,6 +23,10 @@ class Player {
     this.x = x;
     this.y = y;
     this.length = length;
+    this.startX = x;
+    this.startY = y;
+    this.alive = true;
+    this.deathTime = 0;
   }
 
   move(xDir, yDir) {
@@ -26,8 +41,48 @@ class Player {
   }
 
   display() {
-    fill(255, 0, 0);
+    // fades out after a hit or after reaching the goal
+    let opacity = 255;
+    if (!this.alive) {
+      opacity = map(millis() - this.deathTime, 0, FADE_TIME, 255, 0, true);
+    } else if (levelComplete) {
+      opacity = map(millis() - completeTime, 0, FADE_TIME, 255, 0, true);
+    }
+    push(); // keep the transparency from affecting other drawings
+    fill(255, 0, 0, opacity);
+    stroke(0, opacity);
     rect(this.x, this.y, this.length, this.length);
+    pop();
+  }
+
+  hits(ball) {
+    // ball.x and ball.y are the center of the ball, ball.r is its radius
+    const ballX = ball.x;
+    const ballY = ball.y;
+    const radius = ball.r;
+
+    // find the point on the square that is closest to the ball's center
+    const closestX = constrain(ballX, this.x, this.x + this.length);
+    const closestY = constrain(ballY, this.y, this.y + this.length);
+
+    // it's a hit if that point is inside the ball
+    return dist(ballX, ballY, closestX, closestY) < radius;
+  }
+
+  die() {
+    this.alive = false;
+    this.deathTime = millis();
+  }
+
+  respawn() {
+    this.set(this.startX, this.startY);
+    this.alive = true;
+  }
+  onGoal(board) {
+    // checks the tile under the center of the square
+    const col = Math.floor((this.x + this.length / 2) / squareSize);
+    const row = Math.floor((this.y + this.length / 2) / squareSize);
+    return board[row][col] === 3;
   }
 
   position() {
@@ -38,15 +93,17 @@ class Player {
 
 function setup() {
   createCanvas(1000, 550);
-  level = 1;
-
-  player = new Player(160, 260, 30);
+  goToLevel(1);
   fill(0, 0, 200);
   strokeWeight(1);
 }
 
 function draw() {
   background(150, 145, 255);
+  if (gameWon) {
+    showWinScreen();
+    return;
+  }
   let safe = color(130, 240, 140);
   let normal1 = color(255, 255, 255);
   let normal2 = color(225, 220, 245);
@@ -56,7 +113,7 @@ function draw() {
   noStroke();
   for (let row = 0; row < boards[level - 1].length; row++) {
     for (let col = 0; col < boards[level - 1][row].length; col++) {
-      if (boards[level - 1][row][col] == 2) {
+      if (boards[level - 1][row][col] == 2 || boards[level - 1][row][col] == 3) {
         fill(safe);
         square(col * squareSize, row * squareSize, squareSize);
       } else if (boards[level - 1][row][col] == 1) {
@@ -92,6 +149,65 @@ function draw() {
     debug();
   }
   strokeWeight(5);
+  if (player.alive) {
+    movePlayer();
+  }
+
+  moveBalls(level);
+  for (let i = 0; i < balls[level - 1].length; i++) {
+    balls[level - 1][i].display();
+  }
+
+  if (levelComplete) {
+    if (millis() - completeTime >= NEXT_LEVEL_DELAY) {
+      nextLevel();
+    }
+  } else if (player.alive) {
+    if (balls[level - 1].some(ball => player.hits(ball))) {
+      player.die();
+    } else if (player.onGoal(boards[level - 1])) {
+      levelComplete = true;
+      completeTime = millis();
+    }
+  } else if (millis() - player.deathTime >= RESPAWN_DELAY) {
+    player.respawn();
+  }
+
+  player.display();
+}
+
+
+function goToLevel(number) {
+  level = number;
+  levelComplete = false;
+  gameWon = false;
+  const [x, y] = startPositions[level - 1];
+  player = new Player(x, y, 30); // also sets the new respawn point
+}
+
+
+function nextLevel() {
+  if (level < boards.length) {
+    goToLevel(level + 1);
+  } else {
+    levelComplete = false;
+    gameWon = true;
+  }
+}
+
+
+function showWinScreen() {
+  push(); // keep the text settings from affecting the levels
+  noStroke();
+  fill(0);
+  textAlign(CENTER, CENTER);
+  textSize(48);
+  text("You win!", width / 2, height / 2);
+  pop();
+}
+
+
+function movePlayer() {
   let playerSize = player.length;
   let playerPos = player.position();
 
@@ -131,31 +247,38 @@ function draw() {
       player.set(playerPos[0], (Math.floor((playerPos[1] + playerSize + 1) / squareSize)) * squareSize - playerSize);
     }
   }
-
-
-  moveBalls(level);
-  for (let i = 0; i < balls[level - 1].length; i++) {
-    balls[level - 1][i].display();
-  }
-  player.display();
 }
 
 
 let level1Board = [
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 0, 0],
-  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 0, 0],
-  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 0, 0],
-  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 0, 0],
-  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 0, 0],
-  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 0, 0],
-  [0, 0, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0],
+  [0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 ]
 
-let boards = [level1Board];
+let level2Board = [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 0, 0],
+  [0, 0, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+]
+
+let boards = [level1Board, level2Board];
 
 
 
@@ -179,6 +302,12 @@ function debug() {
 function keyPressed() {
   if (keyCode === 114) { // F3
     debugOn = !debugOn;
+  }
+
+  // number keys jump to that level, if it exists
+  const chosen = Number(key);
+  if (Number.isInteger(chosen) && chosen >= 1 && chosen <= boards.length) {
+    goToLevel(chosen);
   }
 }
 
