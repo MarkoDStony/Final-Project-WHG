@@ -60,8 +60,16 @@ const level3Balls = [
   new Balls(875, 125, 10),
 
 ]
+const level4Balls = [
+  new Balls(430, 275, 10),
+  new Balls(270, 275, 10),
+  new Balls(730, 275, 10),
+  new Balls(570, 275, 10)
+]
 
-export let balls = [level1Balls, level2Balls, level3Balls];
+
+
+export let balls = [level1Balls, level2Balls, level3Balls,level4Balls];
 
 export const level1Directions = [1, -1, 1, -1, 1];
 
@@ -117,6 +125,19 @@ export function moveBalls(level) {
                 level3Directions[i] *= -1;
             }
             level3Balls[i].move(0, 6 * level3Directions[i]);
+        }
+    }
+    if (level === 4) {
+        let angle = millis() / 1000 * 1.5;
+
+        for (let i = 0; i < 2; i++) {
+            let a = angle + i * PI;
+            level4Balls[i].set(350 + 80 * cos(a), 275 + 80 * sin(a));
+        }
+
+        for (let i = 2; i < level4Balls.length; i++) {
+            let a = -angle + (i - 2) * PI;
+            level4Balls[i].set(650 + 80 * cos(a), 275 + 80 * sin(a));
         }
     }
 }
