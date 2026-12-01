@@ -4,6 +4,33 @@ const bgm = new Audio('assets/MUS205BGM.mp3');
 bgm.loop = true; // starts over when it finishes
 bgm.play();      // starts playing when the page loads
 
+// connect the music to an analyzer (built into the browser) AI WAS USED HERE!!!
+const audioCtx = new AudioContext();
+const analyser = audioCtx.createAnalyser();
+analyser.fftSize = 1024; // gives 512 frequency values
+analyser.smoothingTimeConstant = 0.5; // lower reacts faster (default 0.8)
+audioCtx.createMediaElementSource(bgm).connect(analyser);
+analyser.connect(audioCtx.destination); // so the music can still be heard
+const spectrum = new Uint8Array(analyser.frequencyBinCount);
+
+function startMusic() {
+  // if the browser blocks autoplay, the next key press or click starts it
+  audioCtx.resume();
+  bgm.play().catch(() => {});
+}
+startMusic(); // try to start when the page loads
+window.addEventListener('keydown', startMusic);
+window.addEventListener('pointerdown', startMusic);
+
+let bass = 0;
+let mids = 0;
+let highs = 0;
+
+// the recent quietest and loudest value of each range
+const bassRange = { low: 255, high: 0 };
+const midsRange = { low: 255, high: 0 };
+const highsRange = { low: 255, high: 0 };
+
 let debugOn = false;
 let level;
 let player;
@@ -15,7 +42,7 @@ const NEXT_LEVEL_DELAY = 1000; // ms pause after finishing a level
 let levelComplete = false; // the flag: true once the goal is reached
 let completeTime = 0;
 let gameWon = false;
-const startPositions = [[160, 260], [160, 260], [160, 260]]; // one [x, y] per level
+const startPositions = [[160, 260], [160, 260], [160, 260], [160, 260]]; // one [x, y] per level
 
 
 class Player {
@@ -49,7 +76,11 @@ class Player {
       opacity = map(millis() - completeTime, 0, FADE_TIME, 255, 0, true);
     }
     push(); // keep the transparency from affecting other drawings
-    fill(255, 0, 0, opacity);
+    // the music moves the color around the color wheel (bass moves it most)
+    const hue = bass * 180 + mids * 100 + highs * 70;
+    colorMode(HSB, 360, 100, 100, 255);
+    fill(hue, 100, 100, opacity);
+    colorMode(RGB, 255); // switch back for everything else
     stroke(0, opacity);
     rect(this.x, this.y, this.length, this.length);
     pop();
@@ -108,7 +139,7 @@ function draw() {
   let normal1 = color(255, 255, 255);
   let normal2 = color(225, 220, 245);
 
-
+  updateAudioLevels();
 
   noStroke();
   for (let row = 0; row < boards[level - 1].length; row++) {
@@ -176,6 +207,41 @@ function draw() {
   player.display();
 }
 
+function updateAudioLevels() {
+  if (bgm.paused || audioCtx.state !== 'running') {
+    bass = 0; // all zero keeps the square red while the music isn't playing
+    mids = 0;
+    highs = 0;
+    return;
+  }
+  analyser.getByteFrequencyData(spectrum); // fills spectrum with values 0-255
+  // each value ends up between 0 and 1
+  bass = lerp(bass, stretch(getEnergy(spectrum, 20, 200), bassRange), 0.4);
+  mids = lerp(mids, stretch(getEnergy(spectrum, 200, 2000), midsRange), 0.4);
+  highs = lerp(highs, stretch(getEnergy(spectrum, 2000, 20000), highsRange), 0.4);
+}
+
+// scales a value so the recent quietest is 0 and the recent loudest is 1,
+// which turns small changes in the music into big ones
+function stretch(value, range) {
+  // the +/- 0.5 slowly forgets old quiet and loud moments
+  range.low = min(value, range.low + 0.5);
+  range.high = max(value, range.high - 0.5);
+  const spread = max(range.high - range.low, 100); // ignores tiny changes
+  return constrain((value - range.low) / spread, 0, 1);
+}
+
+// average energy between two frequencies, from 0 to 255
+function getEnergy(spectrum, lowHZ, highHz) {
+  let nyquist = audioCtx.sampleRate / 2;
+  let start = floor(map(lowHZ, 0, nyquist, 0, spectrum.length));
+  let end = floor(map(highHz, 0, nyquist, 0, spectrum.length));
+  let total = 0;
+  for (let i = start; i <= end; i++) {
+    total += spectrum[i];
+  }
+  return total / (end - start + 1);
+}
 
 function goToLevel(number) {
   level = number;
