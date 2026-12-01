@@ -9,7 +9,7 @@ The character's color also correlates to the frequences of the background music
 
 Credits:
 
-    Marko: Soundtrack, Player collision detection, End of level flag, Game completion screen,
+    Marko: Soundtrack, Player collision detection, End of level flag, Game completion screen, Color changing player effect
 
     Carter:
 
