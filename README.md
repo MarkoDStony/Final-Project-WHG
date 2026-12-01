@@ -11,10 +11,10 @@ Credits:
 
     Marko: Soundtrack, Player collision detection, End of level flag, Game completion screen, Color changing player effect
 
-    Carter:
+    Carter: Level creation, Wall collision detection, Player movement, Ball movement, Debug info
 
     Caleb:
 
-    (AI was used  to help create audio analysis without p5.FFT as p5.FFT was having repeated errors)
+    (AI was used to help create audio analysis without p5.FFT as p5.FFT was having repeated errors, fix issues in the wall collision logic, and to understand how to split the code into multiple files.)
 
 
