@@ -205,9 +205,9 @@ function updateAudioLevels() {
     return;
   }
   analyser.getByteFrequencyData(spectrum); // fills spectrum with values 0-255
-  bass = lerp(bass, getEnergy(spectrum, 20, 200), 0.1);
-  mids = lerp(mids, getEnergy(spectrum, 200, 2000), 0.1);
-  highs = lerp(highs, getEnergy(spectrum, 2000, 20000), 0.1);
+  bass = lerp(bass, getEnergy(spectrum, 20, 200), 0.8);
+  mids = lerp(mids, getEnergy(spectrum, 200, 2000), 0.8);
+  highs = lerp(highs, getEnergy(spectrum, 2000, 20000), 0.8);
 }
 
 // average energy between two frequencies, from 0 to 255
