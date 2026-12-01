@@ -33,17 +33,31 @@ const level1Balls = [
 ]
 
 const level2Balls = [
+  new Balls(275, 175, 10),
   new Balls(325, 175, 10),
+  new Balls(375, 375, 10),
   new Balls(425, 375, 10),
+  new Balls(475, 175, 10),
   new Balls(525, 175, 10),
-  new Balls(625, 375, 10)
+  new Balls(575, 375, 10),
+  new Balls(625, 375, 10),
+  new Balls(675, 175, 10),
+  new Balls(725, 175, 10)
 ]
 
-export let balls = [level1Balls, level2Balls];
+
+const level3Balls = [
+  new Balls(325, 125, 10),
+  new Balls(325, 525, 10),
+]
+
+export let balls = [level1Balls, level2Balls, level3Balls];
 
 export const level1Directions = [1, -1, 1, -1, 1];
 
-export const level2Directions = [1, -1, 1, -1];
+export const level2Directions = [1, 1, -1, -1, 1, 1, -1, -1, 1, 1];
+
+export const level3Directions = [1];
 
 export function moveBalls(level) {
     if (level === 1) {
@@ -61,6 +75,14 @@ export function moveBalls(level) {
                 level2Directions[i] *= -1;
             }
             level2Balls[i].move(0, 5 * level2Directions[i]); // up and down
+        }
+    }
+    if (level === 3) {
+        for (let i = 0; i < level3Balls.length; i++) {
+            if (level3Balls[i].x > 880 || level3Balls[i].x < 320) {
+                level3Directions[i] *= -1;
+            }
+            level3Balls[i].move(6 * level3Directions[i], 0);
         }
     }
 }
