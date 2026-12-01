@@ -77,7 +77,7 @@ class Player {
     }
     push(); // keep the transparency from affecting other drawings
     // the music moves the color around the color wheel (bass moves it most)
-    const hue = bass * 180 + mids * 100 + highs * 70;
+    const hue = bass * 100 + mids * 100 + highs * 70;
     colorMode(HSB, 360, 100, 100, 255);
     fill(hue, 100, 100, opacity);
     colorMode(RGB, 255); // switch back for everything else
