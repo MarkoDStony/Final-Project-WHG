@@ -15,6 +15,6 @@ Credits:
 
     Caleb:
 
-    (AI was used partially to help create audio analysis without p5.FFT as p5.FFT was having repeated errors)
+    (AI was used  to help create audio analysis without p5.FFT as p5.FFT was having repeated errors)
 
 
